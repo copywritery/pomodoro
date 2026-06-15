@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pomodoro Timer — Fokus &amp; Entspannung</title>
 <meta name="description" content="Pomodoro-Timer mit Atem- und Entspannungstechniken, frei anpassbarem Design, Statistiken und Offline-Modus.">
-<meta name="theme-color" content="#0f0f13">
+<meta name="theme-color" content="#16242e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pomodoro">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,16 +13,17 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%85%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0f0f13;
-    --surface: #1a1a24;
-    --surface2: #232333;
-    --border: #2e2e42;
-    --accent: #e84855;
-    --accent2: #ff9f43;
-    --text: #f0f0f5;
-    --text-muted: #8888aa;
+    /* Copywritery-Branding: warmes Taupe/Gold, Sand, dunkles Schiefer */
+    --bg: #16242e;
+    --surface: #203544;
+    --surface2: #2a3f4e;
+    --border: #34495a;
+    --accent: #b7a283;
+    --accent2: #d7ccbc;
+    --text: #f1ede6;
+    --text-muted: #9aa6ad;
     --success: #26de81;
-    --breath: #4ecdc4;
+    --breath: #93b3a6;
     --radius: 16px;
     --shadow: 0 8px 32px rgba(0,0,0,0.4);
   }
@@ -264,7 +265,7 @@
   .breath-circle {
     width: 120px; height: 120px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(78,205,196,0.3), rgba(78,205,196,0.05));
+    background: radial-gradient(circle, color-mix(in srgb, var(--breath) 30%, transparent), color-mix(in srgb, var(--breath) 8%, transparent));
     border: 2px solid var(--breath);
     display: flex;
     align-items: center;
@@ -274,22 +275,22 @@
     color: var(--breath);
     letter-spacing: 1px;
     transition: transform 0.1s;
-    box-shadow: 0 0 20px rgba(78,205,196,0.2);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--breath) 22%, transparent);
   }
   .breath-circle.expand { animation: breathExpand var(--inhale-dur, 4s) ease-in-out forwards; }
   .breath-circle.hold-in { animation: breathHold var(--hold-in-dur, 4s) ease forwards; }
   .breath-circle.shrink { animation: breathShrink var(--exhale-dur, 4s) ease-in-out forwards; }
   .breath-circle.hold-out { animation: breathHoldOut var(--hold-out-dur, 2s) ease forwards; }
   @keyframes breathExpand {
-    from { transform: scale(1); box-shadow: 0 0 20px rgba(78,205,196,0.2); }
-    to   { transform: scale(1.4); box-shadow: 0 0 40px rgba(78,205,196,0.5); }
+    from { transform: scale(1); box-shadow: 0 0 20px color-mix(in srgb, var(--breath) 22%, transparent); }
+    to   { transform: scale(1.4); box-shadow: 0 0 40px color-mix(in srgb, var(--breath) 50%, transparent); }
   }
   @keyframes breathHold {
     from { transform: scale(1.4); } to { transform: scale(1.4); }
   }
   @keyframes breathShrink {
-    from { transform: scale(1.4); box-shadow: 0 0 40px rgba(78,205,196,0.5); }
-    to   { transform: scale(1); box-shadow: 0 0 20px rgba(78,205,196,0.2); }
+    from { transform: scale(1.4); box-shadow: 0 0 40px color-mix(in srgb, var(--breath) 50%, transparent); }
+    to   { transform: scale(1); box-shadow: 0 0 20px color-mix(in srgb, var(--breath) 22%, transparent); }
   }
   @keyframes breathHoldOut {
     from { transform: scale(1); } to { transform: scale(1); }
@@ -350,7 +351,7 @@
     gap: 10px;
   }
   .btn-breath {
-    background: rgba(78,205,196,0.1);
+    background: color-mix(in srgb, var(--breath) 12%, transparent);
     border: 1px solid var(--breath);
     color: var(--breath);
     border-radius: 10px;
@@ -360,7 +361,7 @@
     cursor: pointer;
     transition: all 0.2s;
   }
-  .btn-breath:hover { background: rgba(78,205,196,0.2); }
+  .btn-breath:hover { background: color-mix(in srgb, var(--breath) 22%, transparent); }
 
   /* ── SETTINGS PANEL ── */
   .settings-overlay {
@@ -502,25 +503,119 @@
   }
   .toast.show { transform: translateX(-50%) translateY(0); }
 
-  /* ── TASK INPUT ── */
-  .task-area {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin-bottom: 16px;
+  /* ── CREDIT ── */
+  .credit {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
-  .task-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 8px; }
-  .task-input {
-    width: 100%;
-    background: transparent;
-    border: none;
-    color: var(--text);
-    font-size: 0.95rem;
-    outline: none;
-    font-family: inherit;
+  .credit .copy { color: var(--accent2); font-weight: 700; }
+  .credit a { color: var(--accent); text-decoration: none; font-weight: 700; }
+  .credit a:hover { text-decoration: underline; }
+
+  /* ── BREATH EFFECT SELECT ── */
+  .breath-effect-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 6px 0 2px;
   }
-  .task-input::placeholder { color: var(--text-muted); }
+  .breath-effect-label { font-size: 0.78rem; color: var(--text-muted); }
+
+  /* ── ELEMENT EFFECTS (Atemkreis) ── */
+  .breath-circle-wrap { position: relative; align-items: center; min-height: 190px; }
+  .breath-circle { position: relative; z-index: 3; }
+  .fx {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none; display: none; z-index: 1;
+  }
+  /* Glow-Schein hinter dem Kreis (Puls / Feuer / Erde) */
+  .breath-circle-wrap::before {
+    content: ''; position: absolute; top: 50%; left: 50%;
+    width: 130px; height: 130px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%; opacity: 0; z-index: 0; pointer-events: none;
+  }
+  /* Puls (Standard) */
+  .effect-pulse::before {
+    opacity: .3;
+    background: radial-gradient(circle, var(--breath), transparent 68%);
+    animation: fxSoftPulse 4s ease-in-out infinite;
+  }
+  @keyframes fxSoftPulse {
+    0%,100% { opacity: .22; transform: translate(-50%,-50%) scale(1); }
+    50%     { opacity: .5;  transform: translate(-50%,-50%) scale(1.18); }
+  }
+  /* 💧 Wasser – konzentrische Wellen */
+  .effect-water .fx-ripple { display: block; }
+  .fx-ripple span {
+    position: absolute; top: 50%; left: 50%;
+    width: 120px; height: 120px; margin: -60px 0 0 -60px;
+    border: 2px solid var(--breath); border-radius: 50%;
+    opacity: 0; animation: fxRipple 3.2s ease-out infinite;
+  }
+  .fx-ripple span:nth-child(2) { animation-delay: 1.05s; }
+  .fx-ripple span:nth-child(3) { animation-delay: 2.1s; }
+  @keyframes fxRipple {
+    0%   { transform: scale(.55); opacity: .55; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+  /* 🔥 Feuer – Glut */
+  .effect-ember::before {
+    opacity: .5;
+    background: radial-gradient(circle, rgba(255,150,60,.85), rgba(255,90,40,.2) 55%, transparent 72%);
+    animation: fxEmber 1.5s ease-in-out infinite;
+  }
+  @keyframes fxEmber {
+    0%,100% { opacity: .3;  transform: translate(-50%,-50%) scale(1); }
+    50%     { opacity: .85; transform: translate(-50%,-50%) scale(1.28); }
+  }
+  .effect-ember .breath-circle {
+    border-color: #ff9f43;
+    color: #ffd0a8;
+    box-shadow: 0 0 28px rgba(255,140,50,.45);
+  }
+  /* 🌬️ Luft – aufsteigende Partikel */
+  .effect-air .fx-particles { display: block; }
+  .fx-particles { width: 150px; height: 170px; }
+  .fx-particles i {
+    position: absolute; bottom: 0;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--breath); opacity: 0;
+    animation: fxRise 4.2s linear infinite;
+  }
+  @keyframes fxRise {
+    0%   { transform: translateY(25px) scale(.5); opacity: 0; }
+    18%  { opacity: .85; }
+    100% { transform: translateY(-140px) scale(1); opacity: 0; }
+  }
+  /* 🌳 Holz – Jahresringe */
+  .effect-wood .fx-rings { display: block; }
+  .fx-rings {
+    width: 210px; height: 210px; border-radius: 50%;
+    background: repeating-radial-gradient(circle, rgba(183,162,131,.22) 0 2px, transparent 2px 15px);
+    animation: fxWood 6s ease-in-out infinite;
+  }
+  @keyframes fxWood {
+    0%,100% { transform: translate(-50%,-50%) scale(.9);  opacity: .45; }
+    50%     { transform: translate(-50%,-50%) scale(1.06); opacity: .85; }
+  }
+  /* 🌍 Erde – Erdung (ruhig, schwer) */
+  .effect-earth::before {
+    opacity: .45;
+    background: radial-gradient(circle, rgba(183,162,131,.4), transparent 70%);
+  }
+  .effect-earth .breath-circle {
+    box-shadow: 0 16px 28px -8px rgba(0,0,0,.65), inset 0 -8px 18px rgba(0,0,0,.35);
+  }
+  /* In geführten Übungen keine Effekte */
+  .breath-circle-wrap.compact .fx,
+  .breath-circle-wrap.compact::before { display: none; opacity: 0; }
 
   @media (max-width: 480px) {
     .timer-time { font-size: 2.6rem; }
@@ -550,12 +645,6 @@
     <button class="tab active" data-mode="work">🍅 Fokus</button>
     <button class="tab" data-mode="short">☕ Kurze Pause</button>
     <button class="tab" data-mode="long">🌿 Lange Pause</button>
-  </div>
-
-  <!-- Task Input -->
-  <div class="task-area">
-    <div class="task-label">Aktuelle Aufgabe</div>
-    <input class="task-input" id="taskInput" placeholder="Woran arbeitest du gerade?" maxlength="80">
   </div>
 
   <!-- Timer Ring -->
@@ -618,7 +707,21 @@
         </optgroup>
       </select>
     </div>
-    <div class="breath-circle-wrap">
+    <div class="breath-effect-row">
+      <span class="breath-effect-label">Visueller Effekt</span>
+      <select class="breath-select" id="breathEffect">
+        <option value="pulse">● Puls (Standard)</option>
+        <option value="water">💧 Wasser – Wellen</option>
+        <option value="ember">🔥 Feuer – Glut</option>
+        <option value="air">🌬️ Luft – Partikel</option>
+        <option value="wood">🌳 Holz – Jahresringe</option>
+        <option value="earth">🌍 Erde – Erdung</option>
+      </select>
+    </div>
+    <div class="breath-circle-wrap effect-pulse" id="breathWrap">
+      <div class="fx fx-ripple"><span></span><span></span><span></span></div>
+      <div class="fx fx-rings"></div>
+      <div class="fx fx-particles" id="fxParticles"></div>
       <div class="breath-circle" id="breathCircle">BEREIT</div>
     </div>
     <div class="guide-text" id="guideText"></div>
@@ -629,6 +732,9 @@
       <button class="btn-breath" id="breathStopBtn">⏹ Stopp</button>
     </div>
   </div>
+
+  <!-- Credit -->
+  <div class="credit">POMODORO <span class="copy">©</span> by <a href="https://www.copywritery.at" target="_blank" rel="noopener">COPYWRITERY</a></div>
 
 </div>
 
@@ -769,11 +875,12 @@ const DEFAULT_SETTINGS = {
   autobreath: false, breathrounds: 4,
   notify: true, tick: false, alarm: true,
   autobreak: false, autowork: false,
-  'color-bg': '#0f0f13',
-  'color-accent': '#e84855',
-  'color-accent2': '#ff9f43',
-  'color-breath': '#4ecdc4',
-  'color-surface': '#1a1a24',
+  'color-bg': '#16242e',
+  'color-accent': '#b7a283',
+  'color-accent2': '#d7ccbc',
+  'color-breath': '#93b3a6',
+  'color-surface': '#203544',
+  'breatheffect': 'pulse',
 };
 
 let S = loadSettings();
@@ -848,6 +955,7 @@ const GUIDED_EXERCISES = {
 
 // Theme-Presets (Hintergrund, Akzent, Akzent2, Atem, Oberfläche)
 const THEME_PRESETS = {
+  'Copywritery':{ 'color-bg':'#16242e', 'color-accent':'#b7a283', 'color-accent2':'#d7ccbc', 'color-breath':'#93b3a6', 'color-surface':'#203544' },
   'Midnight':   { 'color-bg':'#0f0f13', 'color-accent':'#e84855', 'color-accent2':'#ff9f43', 'color-breath':'#4ecdc4', 'color-surface':'#1a1a24' },
   'Forest':     { 'color-bg':'#0d1410', 'color-accent':'#2ecc71', 'color-accent2':'#f1c40f', 'color-breath':'#56c5d0', 'color-surface':'#152019' },
   'Ocean':      { 'color-bg':'#0a1019', 'color-accent':'#3498db', 'color-accent2':'#1abc9c', 'color-breath':'#7ee8d3', 'color-surface':'#121d2b' },
@@ -1124,6 +1232,28 @@ function getTechnique() {
 function selectedValue() { return document.getElementById('breathTechnique').value; }
 function isGuided() { return selectedValue().startsWith('g:'); }
 
+// ── ATEM-EFFEKTE (angelehnt an die Elemente) ──
+function buildParticles() {
+  const box = document.getElementById('fxParticles');
+  if (!box || box.childElementCount) return;
+  for (let i = 0; i < 11; i++) {
+    const d = document.createElement('i');
+    d.style.left = (8 + Math.random() * 84) + '%';
+    d.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+    d.style.animationDuration = (3.4 + Math.random() * 2).toFixed(2) + 's';
+    box.appendChild(d);
+  }
+}
+
+function applyBreathEffect(eff) {
+  eff = eff || S.breatheffect || 'pulse';
+  S.breatheffect = eff;
+  const wrap = document.getElementById('breathWrap');
+  if (!wrap) return;
+  [...wrap.classList].forEach(c => { if (c.startsWith('effect-')) wrap.classList.remove(c); });
+  wrap.classList.add('effect-' + eff);
+}
+
 function startBreath() {
   if (breathRunning) return;
   breathRunning = true;
@@ -1306,6 +1436,10 @@ document.getElementById('breathTechnique').addEventListener('change', () => {
     ? 'Bereit für geführte Entspannung'
     : '';
 });
+document.getElementById('breathEffect').addEventListener('change', e => {
+  applyBreathEffect(e.target.value);
+  saveSettings();
+});
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => setMode(tab.dataset.mode));
@@ -1339,6 +1473,9 @@ document.addEventListener('keydown', e => {
 // ── BOOT ──
 loadStats();
 applyColors();
+buildParticles();
+document.getElementById('breathEffect').value = S.breatheffect || 'pulse';
+applyBreathEffect(S.breatheffect);
 setMode('work');
 render();
 
