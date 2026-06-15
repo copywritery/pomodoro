@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pomodoro Timer — Fokus &amp; Entspannung</title>
+<meta name="description" content="Pomodoro-Timer mit Atem- und Entspannungstechniken, frei anpassbarem Design, Statistiken und Offline-Modus.">
+<meta name="theme-color" content="#0f0f13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pomodoro">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%85%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #232333;
+    --border: #2e2e42;
+    --accent: #e84855;
+    --accent2: #ff9f43;
+    --text: #f0f0f5;
+    --text-muted: #8888aa;
+    --success: #26de81;
+    --breath: #4ecdc4;
+    --radius: 16px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND BLOB ── */
+  .bg-blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob1 { width: 500px; height: 500px; background: var(--accent); top: -100px; right: -100px; }
+  .blob2 { width: 400px; height: 400px; background: var(--accent2); bottom: -80px; left: -80px; }
+
+  /* ── LAYOUT ── */
+  .app { position: relative; z-index: 1; width: 100%; max-width: 520px; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+  .logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .logo span { color: var(--accent); }
+  .header-btns { display: flex; gap: 8px; }
+  .icon-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 10px;
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1rem;
+  }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+
+  /* ── MODE TABS ── */
+  .mode-tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+    gap: 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(232,72,85,0.4);
+  }
+  .tab:not(.active):hover { color: var(--text); background: var(--surface2); }
+
+  /* ── TIMER CIRCLE ── */
+  .timer-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 36px;
+  }
+  .timer-ring {
+    position: relative;
+    width: 260px; height: 260px;
+    cursor: pointer;
+  }
+  .timer-ring svg {
+    transform: rotate(-90deg);
+    width: 100%; height: 100%;
+  }
+  .ring-bg { fill: none; stroke: var(--surface); stroke-width: 8; }
+  .ring-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 753;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.4s;
+    filter: drop-shadow(0 0 8px var(--accent));
+  }
+  .timer-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .timer-time {
+    font-size: 3.2rem;
+    font-weight: 300;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+  .timer-label {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .session-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .dot.done { background: var(--accent); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 48px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(232,72,85,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(232,72,85,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 12px;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1.1rem;
+  }
+  .btn-secondary:hover { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+
+  /* ── STATS ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── BREATH PANEL ── */
+  .breath-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .breath-panel.visible { display: block; }
+  .breath-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .breath-title { font-weight: 600; font-size: 0.9rem; }
+  .breath-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    outline: none;
+  }
+  .breath-circle-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .breath-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(78,205,196,0.3), rgba(78,205,196,0.05));
+    border: 2px solid var(--breath);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--breath);
+    letter-spacing: 1px;
+    transition: transform 0.1s;
+    box-shadow: 0 0 20px rgba(78,205,196,0.2);
+  }
+  .breath-circle.expand { animation: breathExpand var(--inhale-dur, 4s) ease-in-out forwards; }
+  .breath-circle.hold-in { animation: breathHold var(--hold-in-dur, 4s) ease forwards; }
+  .breath-circle.shrink { animation: breathShrink var(--exhale-dur, 4s) ease-in-out forwards; }
+  .breath-circle.hold-out { animation: breathHoldOut var(--hold-out-dur, 2s) ease forwards; }
+  @keyframes breathExpand {
+    from { transform: scale(1); box-shadow: 0 0 20px rgba(78,205,196,0.2); }
+    to   { transform: scale(1.4); box-shadow: 0 0 40px rgba(78,205,196,0.5); }
+  }
+  @keyframes breathHold {
+    from { transform: scale(1.4); } to { transform: scale(1.4); }
+  }
+  @keyframes breathShrink {
+    from { transform: scale(1.4); box-shadow: 0 0 40px rgba(78,205,196,0.5); }
+    to   { transform: scale(1); box-shadow: 0 0 20px rgba(78,205,196,0.2); }
+  }
+  @keyframes breathHoldOut {
+    from { transform: scale(1); } to { transform: scale(1); }
+  }
+  .breath-phase-text {
+    text-align: center;
+    color: var(--breath);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+  .breath-count {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+  }
+  .breath-select optgroup { background: var(--surface); color: var(--text-muted); }
+  .breath-select option { background: var(--surface); color: var(--text); }
+  /* Guided relaxation step text */
+  .guide-text {
+    display: none;
+    text-align: center;
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.5;
+    padding: 4px 8px 10px;
+    min-height: 48px;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+  .guide-text.visible { display: block; }
+  .guide-text b { color: var(--breath); font-weight: 700; }
+  .breath-circle-wrap.compact .breath-circle { width: 92px; height: 92px; font-size: 1.6rem; }
+  /* Theme presets */
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .preset {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 7px;
+    transition: all 0.2s;
+  }
+  .preset:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .preset .sw { display: flex; gap: 3px; }
+  .preset .sw i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .breath-btn {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .btn-breath {
+    background: rgba(78,205,196,0.1);
+    border: 1px solid var(--breath);
+    color: var(--breath);
+    border-radius: 10px;
+    padding: 8px 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-breath:hover { background: rgba(78,205,196,0.2); }
+
+  /* ── SETTINGS PANEL ── */
+  .settings-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .settings-overlay.open { display: flex; }
+  .settings-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .settings-title { font-size: 1.1rem; font-weight: 700; }
+  .close-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .close-btn:hover { color: var(--text); }
+  .settings-section { margin-bottom: 24px; }
+  .settings-section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    gap: 16px;
+  }
+  .setting-label { font-size: 0.88rem; color: var(--text); flex: 1; }
+  .setting-desc { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+  .setting-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    width: 72px;
+    text-align: center;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setting-input:focus { border-color: var(--accent); }
+  .setting-input[type=color] {
+    width: 48px;
+    height: 34px;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .toggle {
+    position: relative;
+    width: 44px; height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+  .save-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .save-btn:hover { filter: brightness(1.1); }
+
+  /* ── NOTIFICATION TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    z-index: 200;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── TASK INPUT ── */
+  .task-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .task-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 8px; }
+  .task-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 0.95rem;
+    outline: none;
+    font-family: inherit;
+  }
+  .task-input::placeholder { color: var(--text-muted); }
+
+  @media (max-width: 480px) {
+    .timer-time { font-size: 2.6rem; }
+    .timer-ring { width: 220px; height: 220px; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">POMO<span>DO</span>RO</div>
+    <div class="header-btns">
+      <button class="icon-btn" id="breathToggle" title="Atemübungen">🌬️</button>
+      <button class="icon-btn" id="settingsBtn" title="Einstellungen">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Mode Tabs -->
+  <div class="mode-tabs">
+    <button class="tab active" data-mode="work">🍅 Fokus</button>
+    <button class="tab" data-mode="short">☕ Kurze Pause</button>
+    <button class="tab" data-mode="long">🌿 Lange Pause</button>
+  </div>
+
+  <!-- Task Input -->
+  <div class="task-area">
+    <div class="task-label">Aktuelle Aufgabe</div>
+    <input class="task-input" id="taskInput" placeholder="Woran arbeitest du gerade?" maxlength="80">
+  </div>
+
+  <!-- Timer Ring -->
+  <div class="timer-container">
+    <div class="timer-ring" id="timerRing" title="Klicken zum Starten/Pausieren">
+      <svg viewBox="0 0 260 260">
+        <circle class="ring-bg" cx="130" cy="130" r="120"/>
+        <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="120"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-time" id="timerDisplay">25:00</div>
+        <div class="timer-label" id="timerLabel">FOKUS</div>
+        <div class="session-dots" id="sessionDots"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-secondary" id="resetBtn" title="Zurücksetzen">↺</button>
+    <button class="btn-primary" id="startBtn">START</button>
+    <button class="btn-secondary" id="skipBtn" title="Überspringen">⏭</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-value" id="statSessions">0</div>
+      <div class="stat-label">Sessions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statMinutes">0</div>
+      <div class="stat-label">Minuten</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statStreak">0</div>
+      <div class="stat-label">Streak 🔥</div>
+    </div>
+  </div>
+
+  <!-- Breath Work Panel -->
+  <div class="breath-panel" id="breathPanel">
+    <div class="breath-header">
+      <div class="breath-title">🌬️ Atemübung</div>
+      <select class="breath-select" id="breathTechnique">
+        <optgroup label="🌬️ Atemtechniken">
+          <option value="box">Box Breathing (4-4-4-4)</option>
+          <option value="478">4-7-8 Einschlaf-Methode</option>
+          <option value="coherent">Kohärenz-Atmung (5-5)</option>
+          <option value="calm">Beruhigung (4-0-6-0)</option>
+          <option value="relax">Tiefenentspannung (4-2-8)</option>
+          <option value="triangle">Dreieck-Atmung (4-4-4)</option>
+          <option value="energize">Energie (6-0-2-0)</option>
+          <option value="wim">Wim Hof Style (2-0-2-0)</option>
+        </optgroup>
+        <optgroup label="🧘 Geführte Entspannung">
+          <option value="g:grounding">5-4-3-2-1 Erdung</option>
+          <option value="g:pmr">Progressive Muskelentspannung</option>
+          <option value="g:bodyscan">Body-Scan</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="breath-circle-wrap">
+      <div class="breath-circle" id="breathCircle">BEREIT</div>
+    </div>
+    <div class="guide-text" id="guideText"></div>
+    <div class="breath-phase-text" id="breathPhaseText"></div>
+    <div class="breath-count" id="breathCount">Runde 0 / <span id="breathTarget">4</span></div>
+    <div class="breath-btn">
+      <button class="btn-breath" id="breathStartBtn">▶ Starten</button>
+      <button class="btn-breath" id="breathStopBtn">⏹ Stopp</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Settings Overlay -->
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <div class="settings-header">
+      <div class="settings-title">⚙️ Einstellungen</div>
+      <button class="close-btn" id="closeSettings">✕</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Timer-Dauern (Minuten)</div>
+      <div class="setting-row">
+        <div><div class="setting-label">🍅 Fokus-Session</div></div>
+        <input class="setting-input" type="number" id="set-work" min="1" max="90" value="25">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">☕ Kurze Pause</div></div>
+        <input class="setting-input" type="number" id="set-short" min="1" max="30" value="5">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">🌿 Lange Pause</div></div>
+        <input class="setting-input" type="number" id="set-long" min="5" max="60" value="15">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Sessions bis lange Pause</div>
+          <div class="setting-desc">Anzahl Fokus-Sessions vor langer Pause</div>
+        </div>
+        <input class="setting-input" type="number" id="set-sessions" min="2" max="8" value="4">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Atemübungen</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Atemübung bei Pausen</div>
+          <div class="setting-desc">Automatisch öffnen bei Pausenbeginn</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="set-autobreath">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Atemrunden</div></div>
+        <input class="setting-input" type="number" id="set-breathrounds" min="1" max="20" value="4">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Benachrichtigungen & Sounds</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Browser-Benachrichtigung</div></div>
+        <label class="toggle">
+          <input type="checkbox" id="set-notify" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Tick-Sound während Timer</div></div>
+        <label class="toggle">
+          <input type="checkbox" id="set-tick">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Alarm-Sound am Ende</div></div>
+        <label class="toggle">
+          <input type="checkbox" id="set-alarm" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Verhalten</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Auto-Start Pausen</div>
+          <div class="setting-desc">Pause beginnt automatisch</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="set-autobreak">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Auto-Start Fokus</div>
+          <div class="setting-desc">Nächste Fokus-Session beginnt automatisch</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="set-autowork">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Branding / Farben</div>
+      <div class="preset-row" id="presetRow"></div>
+      <div class="setting-row">
+        <div><div class="setting-label">Hintergrundfarbe</div></div>
+        <input class="setting-input" type="color" id="set-color-bg" value="#0f0f13">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Akzentfarbe (Primär)</div></div>
+        <input class="setting-input" type="color" id="set-color-accent" value="#e84855">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Akzentfarbe (Sekundär)</div></div>
+        <input class="setting-input" type="color" id="set-color-accent2" value="#ff9f43">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Atemübung Farbe</div></div>
+        <input class="setting-input" type="color" id="set-color-breath" value="#4ecdc4">
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Oberfläche</div></div>
+        <input class="setting-input" type="color" id="set-color-surface" value="#1a1a24">
+      </div>
+    </div>
+
+    <button class="save-btn" id="saveSettings">💾 Speichern & Anwenden</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const DEFAULT_SETTINGS = {
+  work: 25, short: 5, long: 15, sessions: 4,
+  autobreath: false, breathrounds: 4,
+  notify: true, tick: false, alarm: true,
+  autobreak: false, autowork: false,
+  'color-bg': '#0f0f13',
+  'color-accent': '#e84855',
+  'color-accent2': '#ff9f43',
+  'color-breath': '#4ecdc4',
+  'color-surface': '#1a1a24',
+};
+
+let S = loadSettings();
+let mode = 'work';
+let totalSeconds = S.work * 60;
+let remaining = totalSeconds;
+let running = false;
+let interval = null;
+let completedSessions = 0;
+let totalMinutes = 0;
+let streak = 0;
+let lastDate = '';
+let audioCtx = null;
+
+// ── BREATH STATE ──
+const BREATH_TECHNIQUES = {
+  box:      { name: 'Box Breathing',     inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 },
+  '478':    { name: '4-7-8',             inhale: 4, holdIn: 7, exhale: 8, holdOut: 0 },
+  coherent: { name: 'Kohärenz-Atmung',   inhale: 5, holdIn: 0, exhale: 5, holdOut: 0 },
+  calm:     { name: 'Beruhigung',        inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 },
+  relax:    { name: 'Tiefenentspannung', inhale: 4, holdIn: 2, exhale: 8, holdOut: 0 },
+  triangle: { name: 'Dreieck-Atmung',    inhale: 4, holdIn: 4, exhale: 4, holdOut: 0 },
+  energize: { name: 'Energie',           inhale: 6, holdIn: 0, exhale: 2, holdOut: 0 },
+  wim:      { name: 'Wim Hof',           inhale: 2, holdIn: 0, exhale: 2, holdOut: 0 },
+};
+
+// Geführte Entspannungsübungen: Abfolge von Schritten mit Dauer (Sekunden)
+const GUIDED_EXERCISES = {
+  grounding: {
+    name: '5-4-3-2-1 Erdung',
+    steps: [
+      { t: 'Komm an. Atme ruhig und lass den Blick schweifen.', dur: 8 },
+      { t: 'Benenne <b>5 Dinge</b>, die du jetzt <b>sehen</b> kannst.', dur: 20 },
+      { t: 'Benenne <b>4 Dinge</b>, die du <b>fühlen</b> kannst (Kleidung, Stuhl, Boden).', dur: 18 },
+      { t: 'Benenne <b>3 Geräusche</b>, die du <b>hören</b> kannst.', dur: 16 },
+      { t: 'Benenne <b>2 Dinge</b>, die du <b>riechen</b> kannst.', dur: 14 },
+      { t: 'Benenne <b>1 Sache</b>, die du <b>schmecken</b> kannst.', dur: 12 },
+      { t: 'Du bist im Hier und Jetzt angekommen. 🌿', dur: 8 },
+    ],
+  },
+  pmr: {
+    name: 'Progressive Muskelentspannung',
+    steps: [
+      { t: 'Setz oder leg dich bequem hin. Atme dreimal tief durch.', dur: 12 },
+      { t: 'Balle beide <b>Hände zu Fäusten</b> – fest anspannen…', dur: 7 },
+      { t: '…und <b>loslassen</b>. Spüre die Wärme in den Händen.', dur: 10 },
+      { t: 'Spann deine <b>Arme & Schultern</b> an – zieh sie hoch…', dur: 7 },
+      { t: '…und <b>loslassen</b>. Lass die Schultern sinken.', dur: 10 },
+      { t: 'Press die <b>Augen & das Gesicht</b> zusammen…', dur: 7 },
+      { t: '…und <b>loslassen</b>. Die Stirn wird glatt.', dur: 10 },
+      { t: 'Spann <b>Bauch & Rücken</b> an…', dur: 7 },
+      { t: '…und <b>loslassen</b>. Der Atem fließt frei.', dur: 10 },
+      { t: 'Spann <b>Beine & Füße</b> an – Zehen krallen…', dur: 7 },
+      { t: '…und <b>loslassen</b>. Schwere breitet sich aus.', dur: 10 },
+      { t: 'Dein ganzer Körper ist entspannt und schwer. 🧘', dur: 10 },
+    ],
+  },
+  bodyscan: {
+    name: 'Body-Scan',
+    steps: [
+      { t: 'Schließ die Augen. Lenke die Aufmerksamkeit auf deinen <b>Atem</b>.', dur: 12 },
+      { t: 'Spüre deine <b>Füße</b> – ohne sie zu bewegen. Einfach wahrnehmen.', dur: 14 },
+      { t: 'Wandere zu den <b>Beinen</b>. Wo ist Spannung? Lass sie weich werden.', dur: 14 },
+      { t: 'Spüre <b>Becken & Bauch</b>, wie sie sich mit dem Atem heben und senken.', dur: 14 },
+      { t: 'Richte die Aufmerksamkeit auf <b>Brust & Rücken</b>.', dur: 14 },
+      { t: 'Spüre <b>Hände, Arme & Schultern</b>. Lass sie schwer werden.', dur: 14 },
+      { t: 'Wandere zu <b>Hals, Gesicht & Kopf</b>. Entspanne den Kiefer.', dur: 14 },
+      { t: 'Spüre deinen <b>ganzen Körper</b> als Einheit. Ruhig und präsent. 🌙', dur: 12 },
+    ],
+  },
+};
+
+// Theme-Presets (Hintergrund, Akzent, Akzent2, Atem, Oberfläche)
+const THEME_PRESETS = {
+  'Midnight':   { 'color-bg':'#0f0f13', 'color-accent':'#e84855', 'color-accent2':'#ff9f43', 'color-breath':'#4ecdc4', 'color-surface':'#1a1a24' },
+  'Forest':     { 'color-bg':'#0d1410', 'color-accent':'#2ecc71', 'color-accent2':'#f1c40f', 'color-breath':'#56c5d0', 'color-surface':'#152019' },
+  'Ocean':      { 'color-bg':'#0a1019', 'color-accent':'#3498db', 'color-accent2':'#1abc9c', 'color-breath':'#7ee8d3', 'color-surface':'#121d2b' },
+  'Sunset':     { 'color-bg':'#1a0f14', 'color-accent':'#ff6b6b', 'color-accent2':'#ffa94d', 'color-breath':'#ffd6a5', 'color-surface':'#261820' },
+  'Lavender':   { 'color-bg':'#14111c', 'color-accent':'#a78bfa', 'color-accent2':'#f0abfc', 'color-breath':'#93c5fd', 'color-surface':'#1f1a2e' },
+  'Hell':       { 'color-bg':'#f4f4f8', 'color-accent':'#e84855', 'color-accent2':'#f39c12', 'color-breath':'#0ea5a4', 'color-surface':'#ffffff' },
+};
+
+let breathRunning = false;
+let breathRound = 0;
+let breathTimeout = null;
+
+// ── INIT ──
+function loadSettings() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('pomo-settings') || '{}');
+    return { ...DEFAULT_SETTINGS, ...stored };
+  } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+function saveSettings() {
+  localStorage.setItem('pomo-settings', JSON.stringify(S));
+}
+
+function loadStats() {
+  try {
+    const st = JSON.parse(localStorage.getItem('pomo-stats') || '{}');
+    completedSessions = st.sessions || 0;
+    totalMinutes = st.minutes || 0;
+    streak = st.streak || 0;
+    lastDate = st.lastDate || '';
+  } catch {}
+}
+
+function saveStats() {
+  localStorage.setItem('pomo-stats', JSON.stringify({
+    sessions: completedSessions, minutes: totalMinutes, streak, lastDate
+  }));
+}
+
+function applyColors() {
+  const root = document.documentElement;
+  root.style.setProperty('--bg', S['color-bg']);
+  root.style.setProperty('--accent', S['color-accent']);
+  root.style.setProperty('--accent2', S['color-accent2']);
+  root.style.setProperty('--breath', S['color-breath']);
+  root.style.setProperty('--surface', S['color-surface']);
+  // Helle vs. dunkle Oberfläche erkennen und Kontraste passend ableiten
+  const lightUI = luminance(S['color-surface']) > 0.55;
+  root.style.setProperty('--surface2', shade(S['color-surface'], lightUI ? -8 : 10));
+  root.style.setProperty('--border',   shade(S['color-surface'], lightUI ? -20 : 20));
+  // Textfarben nach Hintergrund-Helligkeit
+  const lightBg = luminance(S['color-bg']) > 0.55;
+  root.style.setProperty('--text',       lightBg ? '#1a1a24' : '#f0f0f5');
+  root.style.setProperty('--text-muted', lightBg ? '#6b6b80' : '#8888aa');
+  // Theme-Color (Browser-UI / Tab) an Hintergrund anpassen
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', S['color-bg']);
+}
+
+function luminance(hex) {
+  const r = parseInt(hex.slice(1,3),16)/255;
+  const g = parseInt(hex.slice(3,5),16)/255;
+  const b = parseInt(hex.slice(5,7),16)/255;
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+
+function shade(hex, amount) {
+  const r = Math.min(255, Math.max(0, parseInt(hex.slice(1,3),16) + amount));
+  const g = Math.min(255, Math.max(0, parseInt(hex.slice(3,5),16) + amount));
+  const b = Math.min(255, Math.max(0, parseInt(hex.slice(5,7),16) + amount));
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+// ── TIMER ──
+const MODES = {
+  work:  { label: 'FOKUS',        key: 'work' },
+  short: { label: 'KURZE PAUSE',  key: 'short' },
+  long:  { label: 'LANGE PAUSE',  key: 'long' },
+};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+  totalSeconds = S[MODES[m].key] * 60;
+  remaining = totalSeconds;
+  running = false;
+  clearInterval(interval);
+  document.getElementById('startBtn').textContent = 'START';
+  document.getElementById('timerLabel').textContent = MODES[m].label;
+  updateRingColor();
+  render();
+}
+
+function updateRingColor() {
+  const ring = document.getElementById('ringProgress');
+  if (mode === 'work') {
+    ring.style.stroke = S['color-accent'];
+    ring.style.filter = `drop-shadow(0 0 8px ${S['color-accent']})`;
+  } else {
+    ring.style.stroke = S['color-accent2'];
+    ring.style.filter = `drop-shadow(0 0 8px ${S['color-accent2']})`;
+  }
+}
+
+function render() {
+  const m = Math.floor(remaining / 60).toString().padStart(2, '0');
+  const s = (remaining % 60).toString().padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  document.title = running ? `${m}:${s} — Pomodoro` : 'Pomodoro Timer';
+
+  const circumference = 753;
+  const progress = remaining / totalSeconds;
+  document.getElementById('ringProgress').style.strokeDashoffset = circumference * (1 - progress);
+
+  // session dots
+  const dots = document.getElementById('sessionDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < S.sessions; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < (completedSessions % S.sessions) ? ' done' : '');
+    dots.appendChild(d);
+  }
+
+  document.getElementById('statSessions').textContent = completedSessions;
+  document.getElementById('statMinutes').textContent = totalMinutes;
+  document.getElementById('statStreak').textContent = streak;
+}
+
+function tick() {
+  if (remaining <= 0) {
+    clearInterval(interval);
+    running = false;
+    onComplete();
+    return;
+  }
+  remaining--;
+  if (S.tick) playTick();
+  render();
+}
+
+function toggleTimer() {
+  if (running) {
+    clearInterval(interval);
+    running = false;
+    document.getElementById('startBtn').textContent = 'WEITER';
+  } else {
+    running = true;
+    interval = setInterval(tick, 1000);
+    document.getElementById('startBtn').textContent = 'PAUSE';
+  }
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  remaining = totalSeconds;
+  document.getElementById('startBtn').textContent = 'START';
+  render();
+}
+
+function skipTimer() {
+  clearInterval(interval);
+  running = false;
+  onComplete(true);
+}
+
+function onComplete(skipped = false) {
+  document.getElementById('startBtn').textContent = 'START';
+
+  if (mode === 'work' && !skipped) {
+    completedSessions++;
+    totalMinutes += S.work;
+    const today = new Date().toDateString();
+    if (lastDate !== today) {
+      streak = lastDate === new Date(Date.now() - 86400000).toDateString() ? streak + 1 : 1;
+      lastDate = today;
+    }
+    saveStats();
+    if (S.alarm) playAlarm();
+    notify('🍅 Session abgeschlossen!', 'Zeit für eine Pause.');
+    showToast('🍅 Session abgeschlossen! Gut gemacht.');
+
+    const isLong = completedSessions % S.sessions === 0;
+    const nextMode = isLong ? 'long' : 'short';
+    if (S.autobreak) {
+      setMode(nextMode);
+      if (S.autobreath && !skipped) showBreath();
+      toggleTimer();
+    } else {
+      setMode(nextMode);
+      if (S.autobreath) showBreath();
+    }
+  } else if (mode !== 'work') {
+    if (S.alarm) playAlarm();
+    notify('☕ Pause vorbei!', 'Zeit für die nächste Fokus-Session.');
+    showToast('☕ Pause vorbei! Bereit?');
+    if (S.autowork) {
+      setMode('work');
+      toggleTimer();
+    } else {
+      setMode('work');
+    }
+  } else {
+    setMode(mode === 'work' ? 'short' : 'work');
+  }
+  render();
+}
+
+// ── SOUND ──
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = 'sine', gain = 0.3) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gainNode.gain.setValueAtTime(gain, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  } catch(e) {}
+}
+
+function playTick() { playTone(800, 0.05, 'sine', 0.05); }
+
+function playAlarm() {
+  [523, 659, 784, 1047].forEach((f, i) => {
+    setTimeout(() => playTone(f, 0.3, 'sine', 0.4), i * 150);
+  });
+}
+
+// ── NOTIFICATIONS ──
+function notify(title, body) {
+  if (!S.notify) return;
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '🍅' });
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') new Notification(title, { body });
+    });
+  }
+}
+
+// ── TOAST ──
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ── BREATH WORK ──
+function showBreath() {
+  document.getElementById('breathPanel').classList.add('visible');
+}
+
+function hideBreath() {
+  document.getElementById('breathPanel').classList.remove('visible');
+  stopBreath();
+}
+
+function getTechnique() {
+  return BREATH_TECHNIQUES[document.getElementById('breathTechnique').value];
+}
+
+function selectedValue() { return document.getElementById('breathTechnique').value; }
+function isGuided() { return selectedValue().startsWith('g:'); }
+
+function startBreath() {
+  if (breathRunning) return;
+  breathRunning = true;
+  breathRound = 0;
+  if (isGuided()) {
+    runGuided(0);
+  } else {
+    document.querySelector('.breath-circle-wrap').classList.remove('compact');
+    document.getElementById('guideText').classList.remove('visible');
+    document.getElementById('breathTarget').textContent = S.breathrounds;
+    runBreathCycle();
+  }
+}
+
+function stopBreath() {
+  breathRunning = false;
+  if (breathTimeout) { clearTimeout(breathTimeout); breathTimeout = null; }
+  const circle = document.getElementById('breathCircle');
+  circle.className = 'breath-circle';
+  circle.textContent = 'BEREIT';
+  document.querySelector('.breath-circle-wrap').classList.remove('compact');
+  document.getElementById('guideText').classList.remove('visible');
+  document.getElementById('guideText').innerHTML = '';
+  document.getElementById('breathPhaseText').textContent = '';
+  document.getElementById('breathCount').innerHTML = `Runde 0 / <span id="breathTarget">${S.breathrounds}</span>`;
+}
+
+// Geführte Entspannung: Schritte nacheinander mit Countdown
+function runGuided(idx) {
+  const ex = GUIDED_EXERCISES[selectedValue().slice(2)];
+  if (!breathRunning) return;
+  if (idx >= ex.steps.length) {
+    stopBreath();
+    showToast('🧘 Übung abgeschlossen — gut gemacht!');
+    return;
+  }
+  const step = ex.steps[idx];
+  const circle = document.getElementById('breathCircle');
+  const wrap = document.querySelector('.breath-circle-wrap');
+  const guide = document.getElementById('guideText');
+
+  wrap.classList.add('compact');
+  circle.className = 'breath-circle';
+  circle.textContent = (idx + 1);
+  guide.classList.add('visible');
+  guide.innerHTML = step.t;
+  document.getElementById('breathPhaseText').textContent = ex.name.toUpperCase();
+  document.getElementById('breathCount').innerHTML = `Schritt ${idx + 1} / ${ex.steps.length}`;
+
+  // sanfter Ton zum Schrittwechsel
+  if (idx > 0 && S.alarm) playTone(528, 0.18, 'sine', 0.12);
+
+  breathTimeout = setTimeout(() => runGuided(idx + 1), step.dur * 1000);
+}
+
+function runBreathCycle() {
+  if (!breathRunning || breathRound >= S.breathrounds) {
+    stopBreath();
+    showToast('🌬️ Atemübung abgeschlossen!');
+    return;
+  }
+  breathRound++;
+  document.getElementById('breathCount').innerHTML =
+    `Runde ${breathRound} / <span id="breathTarget">${S.breathrounds}</span>`;
+
+  const t = getTechnique();
+  const circle = document.getElementById('breathCircle');
+  const phaseText = document.getElementById('breathPhaseText');
+
+  function phase(name, cssClass, label, dur, next) {
+    circle.className = 'breath-circle';
+    circle.style.animationDuration = '';
+    void circle.offsetWidth; // force reflow
+    circle.classList.add(cssClass);
+    circle.style.animationDuration = dur + 's'; // Animation an Technik-Dauer koppeln
+    circle.textContent = name;
+    phaseText.textContent = label;
+    breathTimeout = setTimeout(next, dur * 1000);
+  }
+
+  function doExhale() {
+    phase('AUSATMEN', 'shrink', 'AUSATMEN', t.exhale, () => {
+      if (t.holdOut > 0) {
+        phase('HALTEN', 'hold-out', 'AUSGEHALTEN', t.holdOut, runBreathCycle);
+      } else {
+        runBreathCycle();
+      }
+    });
+  }
+
+  function doHoldIn() {
+    if (t.holdIn > 0) {
+      phase('HALTEN', 'hold-in', 'EINHALTEN', t.holdIn, doExhale);
+    } else {
+      doExhale();
+    }
+  }
+
+  phase('EINATMEN', 'expand', 'EINATMEN', t.inhale, doHoldIn);
+}
+
+// ── SETTINGS ──
+function renderPresets() {
+  const row = document.getElementById('presetRow');
+  row.innerHTML = '';
+  Object.entries(THEME_PRESETS).forEach(([name, cols]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset';
+    btn.innerHTML = `<span class="sw">
+        <i style="background:${cols['color-accent']}"></i>
+        <i style="background:${cols['color-accent2']}"></i>
+        <i style="background:${cols['color-breath']}"></i>
+      </span>${name}`;
+    btn.addEventListener('click', () => {
+      Object.assign(S, cols);
+      ['color-bg','color-accent','color-accent2','color-breath','color-surface'].forEach(k => {
+        document.getElementById(`set-${k}`).value = S[k];
+      });
+      applyColors();
+      updateRingColor();
+    });
+    row.appendChild(btn);
+  });
+}
+
+function openSettings() {
+  renderPresets();
+  // populate
+  ['work','short','long','sessions','breathrounds'].forEach(k => {
+    document.getElementById(`set-${k}`).value = S[k];
+  });
+  ['notify','tick','alarm','autobreak','autowork','autobreath'].forEach(k => {
+    document.getElementById(`set-${k}`).checked = S[k];
+  });
+  ['color-bg','color-accent','color-accent2','color-breath','color-surface'].forEach(k => {
+    document.getElementById(`set-${k}`).value = S[k];
+  });
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+function applySettings() {
+  ['work','short','long','sessions','breathrounds'].forEach(k => {
+    S[k] = parseInt(document.getElementById(`set-${k}`).value) || DEFAULT_SETTINGS[k];
+  });
+  ['notify','tick','alarm','autobreak','autowork','autobreath'].forEach(k => {
+    S[k] = document.getElementById(`set-${k}`).checked;
+  });
+  ['color-bg','color-accent','color-accent2','color-breath','color-surface'].forEach(k => {
+    S[k] = document.getElementById(`set-${k}`).value;
+  });
+  saveSettings();
+  applyColors();
+  setMode(mode);
+  closeSettings();
+  showToast('✅ Einstellungen gespeichert!');
+}
+
+// ── EVENT LISTENERS ──
+document.getElementById('startBtn').addEventListener('click', toggleTimer);
+document.getElementById('resetBtn').addEventListener('click', resetTimer);
+document.getElementById('skipBtn').addEventListener('click', skipTimer);
+document.getElementById('timerRing').addEventListener('click', toggleTimer);
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('closeSettings').addEventListener('click', closeSettings);
+document.getElementById('saveSettings').addEventListener('click', applySettings);
+document.getElementById('breathToggle').addEventListener('click', () => {
+  const p = document.getElementById('breathPanel');
+  p.classList.contains('visible') ? hideBreath() : showBreath();
+});
+document.getElementById('breathStartBtn').addEventListener('click', startBreath);
+document.getElementById('breathStopBtn').addEventListener('click', stopBreath);
+document.getElementById('breathTechnique').addEventListener('change', () => {
+  stopBreath();
+  document.getElementById('breathPhaseText').textContent = isGuided()
+    ? 'Bereit für geführte Entspannung'
+    : '';
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => setMode(tab.dataset.mode));
+});
+
+document.getElementById('settingsOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('settingsOverlay')) closeSettings();
+});
+
+// live color preview
+['color-bg','color-accent','color-accent2','color-breath','color-surface'].forEach(k => {
+  document.getElementById(`set-${k}`).addEventListener('input', e => {
+    S[k] = e.target.value;
+    applyColors();
+    updateRingColor();
+  });
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+  if (e.code === 'KeyR') resetTimer();
+  if (e.code === 'KeyS') openSettings();
+  if (e.code === 'KeyB') document.getElementById('breathToggle').click();
+  if (e.code === 'Digit1') setMode('work');
+  if (e.code === 'Digit2') setMode('short');
+  if (e.code === 'Digit3') setMode('long');
+});
+
+// ── BOOT ──
+loadStats();
+applyColors();
+setMode('work');
+render();
+
+// request notification permission on first load
+if (S.notify && Notification.permission === 'default') {
+  setTimeout(() => Notification.requestPermission(), 2000);
+}
+
+// Service Worker für Offline-Betrieb (nur über http/https, nicht via file://)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

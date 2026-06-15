@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f0f13"/>
+  <!-- Stiel -->
+  <path d="M256 96c-10-34 14-58 48-56-6 30-22 48-48 56z" fill="#26de81"/>
+  <path d="M256 104c8-22-4-44-30-48 2 26 12 40 30 48z" fill="#2ecc71"/>
+  <!-- Tomate -->
+  <circle cx="256" cy="300" r="150" fill="#e84855"/>
+  <ellipse cx="210" cy="250" rx="44" ry="60" fill="#ff6b6b" opacity="0.6"/>
+  <!-- Timer-Ring -->
+  <circle cx="256" cy="300" r="150" fill="none" stroke="#ff9f43" stroke-width="14"
+          stroke-linecap="round" stroke-dasharray="707" stroke-dashoffset="200"
+          transform="rotate(-90 256 300)"/>
+</svg>
